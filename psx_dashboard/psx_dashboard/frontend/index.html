@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSX Analytics — Pakistan Stock Exchange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="static/css/dashboard.css">
+</head>
+<body>
+
+<!-- ── TICKER BAR ─────────────────────────────────────────── -->
+<div class="ticker-bar">
+  <div class="ticker-track" id="tickerTrack">
+    <span class="ticker-loading">Loading market data...</span>
+  </div>
+</div>
+
+<div class="app-shell">
+
+  <!-- ── SIDEBAR ──────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <polygon points="9,1 17,17 1,17" fill="#2979ff"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="logo-main">PSX</span>
+        <span class="logo-sub">ANALYTICS</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-view="dashboard" onclick="switchView('dashboard',this);return false;">
+        <svg class="nav-icon" viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-view="markets" onclick="switchView('markets',this);return false;">
+        <svg class="nav-icon" viewBox="0 0 16 16"><polyline points="1,12 5,7 8,10 12,4 15,6"/><line x1="1" y1="15" x2="15" y2="15"/></svg>
+        <span>Markets</span>
+      </a>
+      <a href="#" class="nav-item" data-view="predict" onclick="switchView('predict',this);return false;">
+        <svg class="nav-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 4v4l3 2"/></svg>
+        <span>AI Forecast</span>
+      </a>
+      <a href="#" class="nav-item" data-view="watchlist" onclick="switchView('watchlist',this);return false;">
+        <svg class="nav-icon" viewBox="0 0 16 16"><polygon points="8,1 10,6 15,6 11,9 12.5,14 8,11 3.5,14 5,9 1,6 6,6"/></svg>
+        <span>Watchlist</span>
+      </a>
+      <a href="#" class="nav-item" data-view="heatmap" onclick="switchView('heatmap',this);return false;">
+        <svg class="nav-icon" viewBox="0 0 16 16"><rect x="1" y="1" width="4" height="4" rx="0.5"/><rect x="6" y="1" width="4" height="4" rx="0.5"/><rect x="11" y="1" width="4" height="4" rx="0.5"/><rect x="1" y="6" width="4" height="4" rx="0.5"/><rect x="6" y="6" width="4" height="4" rx="0.5"/><rect x="11" y="6" width="4" height="4" rx="0.5"/><rect x="1" y="11" width="4" height="4" rx="0.5"/><rect x="6" y="11" width="4" height="4" rx="0.5"/><rect x="11" y="11" width="4" height="4" rx="0.5"/></svg>
+        <span>Heatmap</span>
+      </a>
+      <a href="#" class="nav-item" data-view="news" onclick="switchView('news',this);return false;">
+        <svg class="nav-icon" viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="12" rx="1.5"/><line x1="4" y1="6" x2="12" y2="6"/><line x1="4" y1="9" x2="10" y2="9"/><line x1="4" y1="12" x2="8" y2="12"/></svg>
+        <span>News</span>
+      </a>
+      <a href="#" class="nav-item" data-view="profile" onclick="switchView('profile',this);return false;">
+        <svg class="nav-icon" viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+        <span>Profile</span>
+      </a>
+
+      <!-- separator before About -->
+      <div class="sidebar-sep"></div>
+
+      <a href="#" class="nav-item nav-item-about" data-view="about" onclick="switchView('about',this);return false;">
+        <svg class="nav-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><line x1="8" y1="7" x2="8" y2="11"/><circle cx="8" cy="5" r="0.6" fill="currentColor" stroke="none"/></svg>
+        <span>About</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-market-status">
+      <div class="market-dot" id="marketDot"></div>
+      <span id="marketStatusText">Checking...</span>
+    </div>
+  </aside>
+
+  <!-- ── MAIN CONTENT ──────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 18 18"><line x1="2" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="1.5"/><line x1="2" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="2" y1="14" x2="16" y2="14" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <div class="search-wrap">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="5"/><line x1="10" y1="10" x2="13" y2="13"/></svg>
+          <input type="text" id="globalSearch" placeholder="Search symbol or company..." autocomplete="off">
+          <div class="search-results" id="searchResults"></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="kse-badge"><span class="kse-label">KSE-100</span><span id="kseIndex">—</span></div>
+        <div class="time-display" id="timeDisplay">—</div>
+        <button class="alert-bell" id="alertBell" onclick="toggleAlerts()" aria-label="Alerts">
+          <svg width="15" height="15" viewBox="0 0 16 16"><path d="M8 1a5 5 0 0 0-5 5v3l-1.5 2h13L13 9V6a5 5 0 0 0-5-5z"/><path d="M6.5 13a1.5 1.5 0 0 0 3 0"/></svg>
+          <span class="alert-count" id="alertCount">0</span>
+        </button>
+        <!-- User avatar — shows initials; clicking opens auth modal or dropdown -->
+        <div class="user-avatar-wrap" id="userAvatarWrap">
+          <div class="user-avatar" id="userAvatar" onclick="onAvatarClick()">
+            <span id="userInitials">?</span>
+          </div>
+          <!-- dropdown (shown when logged in) -->
+          <div class="user-dropdown" id="userDropdown">
+            <div class="ud-header">
+              <div class="ud-name" id="udName">—</div>
+              <div class="ud-email" id="udEmail">—</div>
+              <span class="ud-badge member" id="udBadge">Member</span>
+            </div>
+            <button class="ud-item" onclick="switchView('profile',null);closeDropdown()">
+              <svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+              My Profile
+            </button>
+            <button class="ud-item danger" onclick="logOut()">
+              <svg width="14" height="14" viewBox="0 0 16 16"><path d="M10 8H3m4-4l-4 4 4 4"/><path d="M6 3H3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h3"/></svg>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ALERT PANEL -->
+    <div class="alert-panel" id="alertPanel">
+      <div class="alert-panel-header">
+        <span>Alerts</span>
+        <button onclick="clearAlerts()">Clear all</button>
+      </div>
+      <div id="alertList"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         VIEWS
+    ══════════════════════════════════════════════════════ -->
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="view-header">
+        <div>
+          <h1>Market Overview</h1>
+          <div class="view-subtitle" id="lastUpdated">Updating...</div>
+        </div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-label">Market Sentiment</div><div class="kpi-value" id="kpiSentiment">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Listed Stocks</div><div class="kpi-value" id="kpiTotal">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Advancing</div><div class="kpi-value col-green" id="kpiBull">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Declining</div><div class="kpi-value col-red" id="kpiBear">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Avg Change</div><div class="kpi-value" id="kpiAvgChange">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">Avg RSI</div><div class="kpi-value" id="kpiRSI">—</div></div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <span>Price Chart</span>
+            <div class="chart-header-controls">
+              <div class="time-range-btns" id="mainTimeRange">
+                <button class="tr-btn" onclick="setMainRange('1W',this)">1W</button>
+                <button class="tr-btn active" onclick="setMainRange('1M',this)">1M</button>
+                <button class="tr-btn" onclick="setMainRange('6M',this)">6M</button>
+                <button class="tr-btn" onclick="setMainRange('1Y',this)">1Y</button>
+              </div>
+              <select id="chartSymbolSelect" onchange="loadStockChart()">
+                <option value="">Select symbol...</option>
+              </select>
+            </div>
+          </div>
+          <div class="chart-wrap main-price"><canvas id="mainChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">Sector Performance</div>
+          <div class="chart-wrap sector"><canvas id="sectorChart"></canvas></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel"><div class="panel-header border-green">Top Gainers</div><div id="topGainersList"></div></div>
+        <div class="panel"><div class="panel-header border-red">Top Losers</div><div id="topLosersList"></div></div>
+      </div>
+      <div class="panel mt-16"><div class="panel-header">Most Active</div><div id="mostActiveList" class="horizontal-scroll"></div></div>
+      <div class="panel mt-16"><div class="panel-header">Market Pulse</div><div id="dashboardNews"></div></div>
+    </div>
+
+    <!-- MARKETS -->
+    <div class="view" id="view-markets">
+      <div class="view-header">
+        <div><h1>All Markets</h1></div>
+        <div class="markets-controls">
+          <select id="sectorFilter" onchange="filterMarkets()"><option value="">All Sectors</option></select>
+          <select id="perfFilter" onchange="filterMarkets()">
+            <option value="">All Performance</option>
+            <option value="gain">Gainers</option>
+            <option value="loss">Losers</option>
+          </select>
+          <select id="sortFilter" onchange="filterMarkets()">
+            <option value="change_pct">Sort: Change %</option>
+            <option value="close">Sort: Price</option>
+            <option value="volume">Sort: Volume</option>
+            <option value="volatility">Sort: Volatility</option>
+          </select>
+        </div>
+      </div>
+      <div class="stocks-table-wrap">
+        <table class="stocks-table">
+          <thead><tr>
+            <th>Symbol</th><th>Company</th><th>Sector</th>
+            <th>Price</th><th>Change</th><th>% Change</th>
+            <th>Volume</th><th>RSI</th><th>Volatility</th><th></th>
+          </tr></thead>
+          <tbody id="stocksTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STOCK DETAIL -->
+    <div class="view" id="view-stock-detail">
+      <div class="view-header">
+        <button class="back-btn" onclick="goBack()">
+          <svg width="14" height="14" viewBox="0 0 14 14"><polyline points="9,2 4,7 9,12"/></svg>Back
+        </button>
+        <div style="flex:1;min-width:0">
+          <h1 id="detailSymbol">—</h1>
+          <div class="view-subtitle" id="detailName">—</div>
+        </div>
+        <button class="watchlist-toggle-btn" id="watchlistToggleBtn" onclick="toggleWatchlistCurrent()">Add to Watchlist</button>
+      </div>
+      <div class="price-header">
+        <div class="price-big" id="detailPrice">—</div>
+        <div class="price-change-big" id="detailChange">—</div>
+        <div class="ohlc-row">
+          <span>Open <b id="dOpen">—</b></span>
+          <span>High <b id="dHigh">—</b></span>
+          <span>Low <b id="dLow">—</b></span>
+          <span>Volume <b id="dVol">—</b></span>
+        </div>
+      </div>
+      <div class="chart-controls">
+        <div class="chart-type-btns">
+          <button class="active" onclick="setChartType('candlestick',this)">Candlestick</button>
+          <button onclick="setChartType('line',this)">Line</button>
+          <button onclick="setChartType('volume',this)">Volume</button>
+        </div>
+        <div class="time-range-btns" id="detailTimeRange">
+          <button class="tr-btn" onclick="setDetailRange('1W',this)">1W</button>
+          <button class="tr-btn" onclick="setDetailRange('1M',this)">1M</button>
+          <button class="tr-btn active" onclick="setDetailRange('6M',this)">6M</button>
+          <button class="tr-btn" onclick="setDetailRange('1Y',this)">1Y</button>
+        </div>
+        <div class="indicator-btns">
+          <button onclick="toggleIndicator('ma')" id="btn-ma" class="ind-btn active">MA</button>
+          <button onclick="toggleIndicator('rsi')" id="btn-rsi" class="ind-btn">RSI</button>
+        </div>
+      </div>
+      <div class="chart-card full">
+        <div class="chart-wrap tall"><canvas id="detailChart"></canvas></div>
+      </div>
+      <div class="chart-card full" id="rsiChartCard" style="display:none;margin-top:10px">
+        <div class="chart-card-header">RSI (14)</div>
+        <div class="chart-wrap short"><canvas id="rsiChart"></canvas></div>
+      </div>
+      <div class="two-col mt-16">
+        <div class="panel"><div class="panel-header">Technical Statistics</div><div id="techStatsPanel"></div></div>
+        <div class="panel"><div class="panel-header">AI Forecast</div><div id="predictionPanel"><div class="loading-msg">Computing forecast...</div></div></div>
+      </div>
+      <div class="panel mt-16"><div class="panel-header">Related News</div><div id="stockNewsPanel"></div></div>
+    </div>
+
+    <!-- AI FORECAST -->
+    <div class="view" id="view-predict">
+      <div class="view-header">
+        <div>
+          <h1>AI Forecast</h1>
+          <div class="view-subtitle">Machine learning price forecasts for today's session</div>
+        </div>
+      </div>
+      <div class="predict-search">
+        <input type="text" id="predictSearchInput" placeholder="Enter symbol — e.g. HBL, ENGRO" onkeydown="if(event.key==='Enter')runPrediction()">
+        <button onclick="runPrediction()">Run Forecast</button>
+      </div>
+      <div id="predictionResult" class="prediction-result-area"></div>
+      <div class="panel mt-16">
+        <div class="panel-header">Screener — Buy Candidates</div>
+        <div id="recommendedStocks"></div>
+      </div>
+    </div>
+
+    <!-- WATCHLIST -->
+    <div class="view" id="view-watchlist">
+      <div class="view-header">
+        <div>
+          <h1>Watchlist</h1>
+          <div class="view-subtitle" id="watchlistCount">0 symbols</div>
+        </div>
+      </div>
+      <div id="watchlistPanel"></div>
+      <div class="chart-card mt-16" id="watchlistCompareCard" style="display:none">
+        <div class="chart-card-header">30-Day Relative Performance</div>
+        <div class="chart-wrap compare"><canvas id="compareChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- HEATMAP -->
+    <div class="view" id="view-heatmap">
+      <div class="view-header">
+        <div>
+          <h1>Market Heatmap</h1>
+          <div class="view-subtitle">Color = daily change. Size = volume.</div>
+        </div>
+      </div>
+      <div id="heatmapContainer" class="heatmap-container"></div>
+    </div>
+
+    <!-- NEWS -->
+    <div class="view" id="view-news">
+      <div class="view-header"><div><h1>Market News</h1></div></div>
+      <div id="newsContainer"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         PROFILE VIEW — completely rebuilt, no bleed
+    ══════════════════════════════════════════════════════ -->
+    <div class="view" id="view-profile">
+      <div class="view-header">
+        <div>
+          <h1>Profile</h1>
+          <div class="view-subtitle" id="profileSubtitle">Manage your account</div>
+        </div>
+      </div>
+
+      <!-- Guest state (shown when not logged in) -->
+      <div id="profile-guest-state">
+        <div class="auth-prompt-card">
+          <div class="auth-prompt-icon">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#2979ff" stroke-width="1.8">
+              <circle cx="24" cy="16" r="8"/><path d="M8 42c0-9 7-16 16-16s16 7 16 16"/>
+            </svg>
+          </div>
+          <h2>Create Your Account</h2>
+          <p>Sign up to save your watchlist, track your portfolio, and personalise your PSX Analytics experience. Or simply browse as a guest — no account needed.</p>
+          <div class="auth-prompt-btns">
+            <button class="btn-primary" onclick="openAuthModal('register')">Create Account</button>
+            <button class="btn-ghost" onclick="openAuthModal('login')">Sign In</button>
+          </div>
+          <div class="auth-guest-note">No account? <span class="link-text" onclick="browseAsGuest()">Continue as Guest →</span></div>
+        </div>
+      </div>
+
+      <!-- Logged-in / Guest browsing state -->
+      <div id="profile-main-state" style="display:none">
+
+        <!-- Top: avatar + name + stats -->
+        <div class="profile-hero-card">
+          <div class="profile-hero-left">
+            <div class="profile-avatar-display" id="profileAvatarDisplay">?</div>
+            <div>
+              <div class="profile-display-name" id="profileDisplayName">Guest</div>
+              <div class="profile-display-role" id="profileDisplayRole">Guest Browser</div>
+              <div class="profile-display-joined" id="profileDisplayJoined"></div>
+            </div>
+          </div>
+          <div class="profile-hero-stats">
+            <div class="profile-hero-stat">
+              <span id="profileWatchCount">0</span>
+              <small>Watchlist</small>
+            </div>
+            <div class="profile-hero-stat">
+              <span id="profileGainers">—</span>
+              <small>Advancing</small>
+            </div>
+            <div class="profile-hero-stat col-green">
+              <span id="profileSimPnl">—</span>
+              <small>Sim P&amp;L</small>
+            </div>
+          </div>
+          <div class="profile-hero-actions" id="profileHeroActions">
+            <button class="btn-ghost btn-sm" onclick="openEditProfile()">Edit Profile</button>
+            <button class="btn-ghost btn-sm danger" onclick="logOut()">Sign Out</button>
+          </div>
+        </div>
+
+        <!-- Edit profile form (hidden by default) -->
+        <div class="profile-edit-panel" id="profileEditPanel" style="display:none">
+          <div class="panel-header">Edit Profile</div>
+          <div class="profile-edit-body">
+            <div class="profile-edit-row">
+              <div class="pef-field">
+                <label>Display Name</label>
+                <input type="text" id="editDisplayName" placeholder="Your name">
+              </div>
+              <div class="pef-field">
+                <label>Occupation</label>
+                <input type="text" id="editOccupation" placeholder="e.g. Retail Investor">
+              </div>
+              <div class="pef-field">
+                <label>Risk Appetite</label>
+                <select id="editRisk">
+                  <option value="Conservative">Conservative</option>
+                  <option value="Moderate" selected>Moderate</option>
+                  <option value="Aggressive">Aggressive</option>
+                </select>
+              </div>
+            </div>
+            <div class="pef-actions">
+              <button class="btn-primary" onclick="saveProfile()">Save Changes</button>
+              <button class="btn-ghost" onclick="closeEditProfile()">Cancel</button>
+              <span class="pef-saved-msg" id="pefSavedMsg">✓ Saved</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2-col lower grid -->
+        <div class="profile-lower-grid">
+
+          <!-- Sector Exposure -->
+          <div class="panel">
+            <div class="panel-header">Sector Exposure</div>
+            <div id="preferredSectors"><div class="loading-msg">Add stocks to watchlist to see sector exposure.</div></div>
+          </div>
+
+          <!-- Risk Profile -->
+          <div class="panel">
+            <div class="panel-header">Market Risk Profile</div>
+            <div id="riskProfile"></div>
+          </div>
+
+          <!-- Portfolio Simulator -->
+          <div class="panel">
+            <div class="panel-header">Portfolio Simulator</div>
+            <div class="portfolio-sim">
+              <label class="sim-label">Capital (PKR)</label>
+              <input type="number" id="simCapital" placeholder="e.g. 100000" value="100000">
+              <button onclick="runPortfolioSim()">Simulate Best Picks</button>
+              <div id="simResult"></div>
+            </div>
+          </div>
+
+          <!-- Account Info -->
+          <div class="panel">
+            <div class="panel-header">Account Details</div>
+            <div id="accountDetails"></div>
+          </div>
+
+        </div><!-- /profile-lower-grid -->
+      </div><!-- /profile-main-state -->
+    </div><!-- /view-profile -->
+
+    <!-- ══════════════════════════════════════════════════════
+         ABOUT VIEW
+    ══════════════════════════════════════════════════════ -->
+    <div class="view" id="view-about">
+      <div class="view-header">
+        <div>
+          <h1>About PSX Analytics</h1>
+          <div class="view-subtitle">Pakistan Stock Exchange · Open Research Dashboard</div>
+        </div>
+      </div>
+
+      <!-- Hero -->
+      <div class="about-hero">
+        <div class="about-hero-logo">
+          <svg width="28" height="28" viewBox="0 0 18 18" fill="none"><polygon points="9,1 17,17 1,17" fill="#2979ff"/></svg>
+        </div>
+        <div>
+          <div class="about-hero-title">PSX Analytics <span class="about-version-badge">v1.0</span></div>
+          <div class="about-hero-sub">A free, research-grade dashboard for the Pakistan Stock Exchange built with real historical data, technical indicators, and machine learning forecasts.</div>
+        </div>
+      </div>
+
+      <div class="about-grid">
+
+        <!-- Data Source -->
+        <div class="about-card">
+          <div class="about-card-header">
+            <svg width="15" height="15" viewBox="0 0 16 16"><ellipse cx="8" cy="4" rx="6" ry="2.5"/><path d="M2 4v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V4"/><path d="M2 8v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V8"/></svg>
+            Data Source
+          </div>
+          <div class="about-card-body">
+            <p>All price, volume and OHLCV data is sourced from the <strong>PSX Historical Stock Data</strong> dataset published on Kaggle by the community. This dataset covers hundreds of listed companies on the Pakistan Stock Exchange with daily bars spanning multiple years.</p>
+            <a class="about-ext-link" href="https://www.kaggle.com/datasets/mujahid998/psx-historical-stock-data" target="_blank" rel="noopener">
+              <svg width="11" height="11" viewBox="0 0 12 12"><path d="M5 2H2a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V7"/><path d="M8 1h3v3"/><line x1="5" y1="7" x2="11" y2="1"/></svg>
+              kaggle.com — PSX Historical Stock Data
+            </a>
+            <div class="about-tags">
+              <span class="about-tag">CSV / OHLCV</span>
+              <span class="about-tag">Daily bars</span>
+              <span class="about-tag">200+ symbols</span>
+              <span class="about-tag">Multi-year history</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ML Model -->
+        <div class="about-card">
+          <div class="about-card-header">
+            <svg width="15" height="15" viewBox="0 0 16 16"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="12" r="2"/><line x1="4" y1="6" x2="8" y2="10"/><line x1="12" y1="6" x2="8" y2="10"/><line x1="4" y1="4" x2="12" y2="4"/></svg>
+            Machine Learning Model
+          </div>
+          <div class="about-card-body">
+            <p>Price forecasts are generated using a <strong>Linear Regression</strong> model trained on rolling 10-day windows of normalised price returns, RSI, volatility, and volume ratios per symbol. The model is trained fresh per symbol request, then cached for the session.</p>
+            <p>Technical indicators computed on the backend include:</p>
+            <div class="about-tags">
+              <span class="about-tag">MA (10 / 20 / 50)</span>
+              <span class="about-tag">RSI (14)</span>
+              <span class="about-tag">Volatility (20-day σ)</span>
+              <span class="about-tag">Daily Returns</span>
+              <span class="about-tag">Support / Resistance</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tech Stack -->
+        <div class="about-card">
+          <div class="about-card-header">
+            <svg width="15" height="15" viewBox="0 0 16 16"><rect x="1" y="3" width="14" height="10" rx="1.5"/><line x1="5" y1="7" x2="5" y2="9"/><line x1="8" y1="6" x2="8" y2="10"/><line x1="11" y1="7" x2="11" y2="9"/></svg>
+            Tech Stack
+          </div>
+          <div class="about-card-body">
+            <div class="about-stack-grid">
+              <div class="about-stack-item">
+                <div class="about-stack-name">Flask</div>
+                <div class="about-stack-role">Python backend API</div>
+              </div>
+              <div class="about-stack-item">
+                <div class="about-stack-name">pandas + NumPy</div>
+                <div class="about-stack-role">Data processing</div>
+              </div>
+              <div class="about-stack-item">
+                <div class="about-stack-name">scikit-learn</div>
+                <div class="about-stack-role">Linear Regression model</div>
+              </div>
+              <div class="about-stack-item">
+                <div class="about-stack-name">Chart.js 4</div>
+                <div class="about-stack-role">All charts &amp; candlesticks</div>
+              </div>
+              <div class="about-stack-item">
+                <div class="about-stack-name">Vanilla JS / HTML5</div>
+                <div class="about-stack-role">Frontend — no framework</div>
+              </div>
+              <div class="about-stack-item">
+                <div class="about-stack-name">IBM Plex Mono</div>
+                <div class="about-stack-role">Monospace typography</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legal Disclaimer -->
+        <div class="about-card about-card-disclaimer">
+          <div class="about-card-header">
+            <svg width="15" height="15" viewBox="0 0 16 16"><path d="M8 1l7 13H1z"/><line x1="8" y1="6" x2="8" y2="9"/><circle cx="8" cy="11.5" r="0.6" fill="currentColor" stroke="none"/></svg>
+            Legal Disclaimer
+          </div>
+          <div class="about-card-body">
+            <div class="disclaimer-box">
+              <p><strong>PSX Analytics is strictly an educational and research tool.</strong> All price data is historical. All AI/ML forecasts are generated by a statistical model trained on past data and carry no predictive guarantee.</p>
+              <p>Nothing on this platform constitutes financial advice, investment recommendations, or solicitation to buy or sell any security. Past performance is not indicative of future results.</p>
+              <p>PSX Analytics is not affiliated with, endorsed by, or connected to the Pakistan Stock Exchange (PSX), SECP, or any brokerage. Always consult a SECP-licensed financial advisor before making investment decisions.</p>
+              <p>Data is sourced from publicly available community datasets on Kaggle and may not reflect real-time or officially certified exchange data.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- How Forecasts Work -->
+        <div class="about-card">
+          <div class="about-card-header">
+            <svg width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 4v4l3 2"/></svg>
+            How Forecasts Work
+          </div>
+          <div class="about-card-body">
+            <p>When you open a stock detail or run an AI Forecast, the backend:</p>
+            <ol class="about-ol">
+              <li>Loads the full OHLCV history for that symbol from the dataset.</li>
+              <li>Computes RSI, moving averages, and volatility.</li>
+              <li>Builds a 10-day rolling feature matrix and trains a Linear Regression model.</li>
+              <li>Predicts the next-session return percentage and clamps it to ±5% for display sanity (matching PSX circuit breaker limits).</li>
+              <li>Derives a BUY / SELL / HOLD signal based on predicted return and RSI zone.</li>
+            </ol>
+            <p style="margin-top:10px;font-size:11px;color:var(--text-3)">Model accuracy varies significantly by symbol and market conditions. Treat signals as one input among many — not as trading instructions.</p>
+          </div>
+        </div>
+
+        <!-- Contact / Credits -->
+        <div class="about-card">
+          <div class="about-card-header">
+            <svg width="15" height="15" viewBox="0 0 16 16"><rect x="1" y="3" width="14" height="10" rx="1.5"/><polyline points="1,3 8,9 15,3"/></svg>
+            Credits &amp; Contact
+          </div>
+          <div class="about-card-body">
+            <p>Built as an open research project to make PSX market data more accessible and explorable for retail investors and researchers in Pakistan.</p>
+            <p>Dataset credit: <strong>Kaggle — PSX Historical Stock Data</strong> community contributors.</p>
+            <p>If you find bugs, have suggestions, or want to contribute, feel free to reach out through the project's repository.</p>
+            <div class="about-tags" style="margin-top:12px">
+              <span class="about-tag">Open Research</span>
+              <span class="about-tag">Non-commercial</span>
+              <span class="about-tag">Pakistan 🇵🇰</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /about-grid -->
+    </div><!-- /view-about -->
+
+  </main>
+</div><!-- /app-shell -->
+
+<!-- ══════════════════════════════════════════════════════════
+     AUTH MODAL
+══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="authModal" onclick="onModalOverlayClick(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="modalTitle">Sign In</h2>
+      <button class="modal-close" onclick="closeAuthModal()">×</button>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Create Account</button>
+    </div>
+
+    <!-- LOGIN PANEL -->
+    <div class="auth-panel active" id="panelLogin">
+      <div class="auth-error" id="loginError"></div>
+      <div class="auth-field">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="auth-submit" onclick="doLogin()">Sign In</button>
+      <div class="auth-divider">or</div>
+      <button class="guest-btn" onclick="browseAsGuest()">Continue as Guest (no account needed)</button>
+    </div>
+
+    <!-- REGISTER PANEL -->
+    <div class="auth-panel" id="panelRegister">
+      <div class="auth-error" id="registerError"></div>
+      <div class="auth-field">
+        <label>Display Name</label>
+        <input type="text" id="regName" placeholder="Ali Khan" autocomplete="name">
+      </div>
+      <div class="auth-field">
+        <label>Email</label>
+        <input type="email" id="regEmail" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="regPassword" placeholder="Min 6 characters" autocomplete="new-password">
+      </div>
+      <div class="auth-note">
+        Your data is stored locally in your browser. We don't operate any backend user database — everything stays on your device.
+      </div>
+      <button class="auth-submit" onclick="doRegister()">Create Account</button>
+      <div class="auth-divider">or</div>
+      <button class="guest-btn" onclick="browseAsGuest()">Continue as Guest (no account needed)</button>
+    </div>
+  </div>
+</div>
+
+<script src="static/js/app.js"></script>
+</body>
+</html>
